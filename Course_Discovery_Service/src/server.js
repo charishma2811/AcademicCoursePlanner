@@ -1,0 +1,5 @@
+import express from "express";import cors from "cors";import helmet from "helmet";import morgan from "morgan";import rateLimit from "express-rate-limit";
+import { config } from "./config.js";import { connectDatabase } from "./db.js";import routes from "./routes.js";import { errorHandler,notFound } from "./middleware/errors.js";import { seedDemo } from "./seed.js";
+const app=express();app.disable("x-powered-by");app.use(helmet());app.use(cors({origin:[config.frontendUrl,config.gatewayUrl],credentials:true}));app.use(express.json({limit:"1mb"}));app.use(morgan("combined"));app.use(rateLimit({windowMs:60_000,limit:180,standardHeaders:true,legacyHeaders:false}));
+app.get("/api/health",(req,res)=>res.json({status:"UP",service:"node-course-discovery",vectorMode:config.vectorEnabled?"ATLAS":"LOCAL_FALLBACK"}));app.use("/api/knowledge",routes);app.use(notFound);app.use(errorHandler);
+connectDatabase().then(async()=>{await seedDemo();app.listen(config.port,()=>console.log(`Course discovery service running on ${config.port}`))}).catch(err=>{console.error("Failed to start service",err);process.exit(1)});

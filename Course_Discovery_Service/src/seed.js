@@ -1,0 +1,13 @@
+import { CourseContent } from "./models/CourseContent.js";
+import { contentText, embedText } from "./embedding.js";
+const demo=[
+ {courseCode:"CS101",title:"Programming Fundamentals",summary:"Beginner programming with problem solving, variables, conditions, loops and functions.",topics:["programming","logic","functions"],keywords:["beginner coding","python","problem solving"],difficulty:"BEGINNER"},
+ {courseCode:"MA101",title:"Discrete Mathematics",summary:"Mathematical foundations for computing including logic, sets, relations, combinatorics and graphs.",topics:["logic","graphs","combinatorics"],keywords:["mathematics for computer science"],difficulty:"BEGINNER"},
+ {courseCode:"CS201",title:"Data Structures and Algorithms",summary:"Efficient organization of data using lists, trees, graphs, hashing, searching and sorting.",topics:["algorithms","trees","graphs","complexity"],keywords:["DSA","competitive programming"],difficulty:"INTERMEDIATE"},
+ {courseCode:"CS220",title:"Database Systems",summary:"Relational databases, SQL, normalization, transactions, indexing and distributed database concepts.",topics:["SQL","PostgreSQL","transactions","indexing"],keywords:["data management","backend"],difficulty:"INTERMEDIATE"},
+ {courseCode:"CS230",title:"Full Stack Web Development",summary:"Frontend interfaces, REST APIs, authentication, databases, testing and cloud deployment.",topics:["React","API","Spring Boot","Node.js"],keywords:["web development","backend","frontend"],difficulty:"INTERMEDIATE"},
+ {courseCode:"CS310",title:"Artificial Intelligence",summary:"Intelligent agents, state-space search, heuristics, knowledge representation and planning.",topics:["AI","search","planning","agents"],keywords:["artificial intelligence","intelligent systems"],difficulty:"ADVANCED"},
+ {courseCode:"CS320",title:"Machine Learning",summary:"Learning from data using regression, classification, clustering and model evaluation.",topics:["machine learning","classification","regression"],keywords:["data science","predictive analytics"],difficulty:"ADVANCED"},
+ {courseCode:"CS410",title:"Cloud and Distributed Systems",summary:"Distributed services, containers, orchestration, cloud architecture, scalability and fault tolerance.",topics:["cloud","distributed systems","Docker","microservices"],keywords:["DevOps","scalability"],difficulty:"ADVANCED"}
+];
+export async function seedDemo(){for(const raw of demo){const doc={...raw,department:"Computer Science",active:true};doc.embedding=embedText(contentText(doc));await CourseContent.updateOne({courseCode:doc.courseCode},{$setOnInsert:doc},{upsert:true})}}

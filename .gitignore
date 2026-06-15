@@ -1,0 +1,19 @@
+# secrets
+.env
+**/.env
+!**/.env.example
+# generated
+**/node_modules/
+**/dist/
+**/target/
+**/venv/
+**/__pycache__/
+**/*.pyc
+# IDE/OS
+.vscode/
+.idea/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db

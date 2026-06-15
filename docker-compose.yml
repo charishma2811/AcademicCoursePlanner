@@ -1,0 +1,77 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-academic_course_planner}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/postgresql_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-academic_course_planner}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes:
+      - mongo_data:/data/db
+      - ./database/mongodb_seed.js:/docker-entrypoint-initdb.d/01-seed.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  spring-core:
+    build: ./Course_Planning_Core
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-academic_course_planner}
+      DB_USERNAME: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      JWT_SECRET: ${JWT_SECRET:-AcademicCoursePlannerSecureJwtSecretKeyChangeThisInProduction2026!}
+      FRONTEND_URL: http://localhost:5173
+      GATEWAY_URL: http://gateway:8000
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["8080:8080"]
+
+  node-discovery:
+    build: ./Course_Discovery_Service
+    environment:
+      PORT: 8002
+      MONGODB_URI: mongodb://mongo:27017/${MONGODB_DATABASE:-academic_course_planner}
+      JWT_SECRET: ${JWT_SECRET:-AcademicCoursePlannerSecureJwtSecretKeyChangeThisInProduction2026!}
+      FRONTEND_URL: http://localhost:5173
+      GATEWAY_URL: http://gateway:8000
+      MONGO_VECTOR_SEARCH_ENABLED: ${MONGO_VECTOR_SEARCH_ENABLED:-false}
+      VECTOR_INDEX_NAME: ${VECTOR_INDEX_NAME:-course_embedding_index}
+    depends_on:
+      mongo: {condition: service_healthy}
+    ports: ["8002:8002"]
+
+  gateway:
+    build: ./Course_Planning_Gateway
+    environment:
+      SPRING_API_URL: http://spring-core:8080
+      DISCOVERY_SERVICE_URL: http://node-discovery:8002
+      FRONTEND_URL: http://localhost:5173
+    depends_on: [spring-core, node-discovery]
+    ports: ["8000:8000"]
+
+  frontend:
+    build:
+      context: ./Course_Planning_Frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api
+    depends_on: [gateway]
+    ports: ["5173:80"]
+
+volumes:
+  postgres_data:
+  mongo_data:

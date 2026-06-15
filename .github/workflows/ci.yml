@@ -1,0 +1,42 @@
+name: Academic Course Planner CI
+on:
+  push:
+  pull_request:
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: Course_Planning_Frontend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm, cache-dependency-path: Course_Planning_Frontend/package-lock.json}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+  node-service:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: Course_Discovery_Service}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm, cache-dependency-path: Course_Discovery_Service/package-lock.json}
+      - run: npm ci
+      - run: npm run check
+  gateway:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: Course_Planning_Gateway}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements.txt
+      - run: python -m py_compile main.py
+  spring-core:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: Course_Planning_Core}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - run: chmod +x mvnw
+      - run: ./mvnw test
